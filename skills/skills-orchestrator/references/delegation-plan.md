@@ -20,7 +20,7 @@ Trivial (≤2 steps, one file, no independent unit) → skip the block; do the w
 Declared in the pre-flight tag and never assumed:
 
 ```text
-[Intent: <Category 1-7> | Skill Stack: <skills> | Env: <conda-env> | Harness: antigravity|opencode]
+[Intent: <Category 1-8> | Skill Stack: <skills> | Env: <conda-env> | Harness: antigravity|opencode]
 ```
 
 The harness decides the executor model. If it cannot be told, ask one line and stop.
@@ -62,11 +62,11 @@ The prompt must require the external worker to answer with:
 
 ## 3. Executors
 
-Subagents are cheap/flash only and always receive an explicit `model`.
+Subagents always receive an explicit `model` matching the harness executor (Antigravity defaults to Gemini 4 Hydrogen, `Model="pro"`).
 
 | Harness | Executor |
 |---|---|
-| Antigravity | Gemini 3.8 Flash |
+| Antigravity | Gemini 4 Hydrogen (`Model="pro"`) |
 | OpenCode | DeepSeek V4.1 Flash |
 
 - The executor is fixed per harness; the user does not pick it per task.

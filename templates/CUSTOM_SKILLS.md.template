@@ -1,8 +1,7 @@
 # Custom AI Skills Registry: {{ PROJECT_NAME }}
 
-This document catalogues the bespoke AI agent skills available in this repository.
-`.agents/skills/` in this repository is the **source of truth**; it is tracked in git, so skills
-travel with a clone.
+This document catalogues the portable AI agent skills available in this repository.
+`.agents/skills/` in this repository is the **single canonical source of truth**; it is tracked in git, so skills travel with a clone.
 
 ## Where these skills live
 
@@ -17,116 +16,212 @@ Recreating the junction after a fresh clone:
 
 ---
 
-## Active Skills Catalog
+## Core Portable Skills (41)
 
-### 1. `skills-orchestrator`
+### Orchestration & Lifecycle
+
+#### 1. `skills-orchestrator`
 **Location:** `.agents/skills/skills-orchestrator/`  
 **Purpose:** Mandatory session-start entry point and subagent packaging framework.  
-**Behavior:** Classifies task context, resolves process and domain skill priorities, prevents un-orchestrated ad-hoc coding, and bundles role-based skill instructions into subagents via `skills-route`.
+**Behavior:** Classifies task context, enforces the Plan & Delegation Gate (`references/delegation-plan.md`), prevents un-orchestrated ad-hoc coding, and bundles role-based skill instructions into subagents via `skills-route`.
 
-### 2. `skills-route`
+#### 2. `skills-route`
 **Location:** `.agents/skills/skills-route/`  
-**Purpose:** High-level intent router and subagent bundling authority.  
-**Behavior:** Classifies requests into 7 functional categories to determine the active skill stack and configure subagent prompts.
+**Purpose:** Single canonical high-level intent router and subagent bundling authority.  
+**Behavior:** Classifies requests into 8 functional categories to determine the active skill stack and configure subagent prompts.
 
-### 3. `brainstorming`
-**Location:** `.agents/skills/brainstorming/`  
-**Purpose:** Explores user intent, requirements, and design before creative work.  
-**Behavior:** Enforces a hard gate preventing premature coding before requirements are aligned.
-
-### 4. `test-driven-development`
-**Location:** `.agents/skills/test-driven-development/`  
-**Purpose:** Enforces strict test-first development (red → green → refactor).  
-**Behavior:** Never write implementation code before a failing unit test exists and passes headless.
-
-### 5. `systematic-debugging`
-**Location:** `.agents/skills/systematic-debugging/`  
-**Purpose:** Disciplined 4-phase root cause investigation.  
-**Behavior:** Investigates failures methodically without speculative guesswork.
-
-### 6. `writing-plans`
-**Location:** `.agents/skills/writing-plans/`  
-**Purpose:** Generates fine-grained, dependency-ordered implementation plans optimized for subagent execution.
-
-### 7. `executing-plans`
-**Location:** `.agents/skills/executing-plans/`  
-**Purpose:** Step-by-step plan execution with hard verification gates per task.
-
-### 8. `subagent-driven-development`
-**Location:** `.agents/skills/subagent-driven-development/`  
-**Purpose:** Autonomous subagent orchestration where each task is implemented by a subagent and peer-reviewed.
-
-### 9. `verification-before-completion`
-**Location:** `.agents/skills/verification-before-completion/`  
-**Purpose:** Enforces evidence-based observation before claiming work is complete.
-
-### 10. `experts_council`
-**Location:** `.agents/skills/experts_council/`  
-**Purpose:** Convenes a panel of 3–4 specialized subagents to debate, scrutinize, and resolve complex architectural, scientific, or engineering problems.  
-**Behavior:** Dynamically assigns expert subfields, announces debate start in chat, and runs a structured 2-round cross-examination before synthesizing a verdict.
-
-### 11. `project-checkpoint`
+#### 3. `project-checkpoint`
 **Location:** `.agents/skills/project-checkpoint/`  
-**Purpose:** Standardizes the process of wrapping up a phase of work.  
-**Behavior:** Automates testing, context synchronization, changelog archival, and clean git commits.
+**Purpose:** Standardizes wrapping up a phase of work and establishing a milestone checkpoint.  
+**Behavior:** Runs `robustness-audit`, synchronizes leaf and parent `CONTEXT.md` files, runs `ops/check_repo_hygiene.py`, archives `planning/tasks/` logs to `docs/CHANGELOG.md`, updates `graphify` / Serena at milestones, and commits explicitly by path.
 
-### 12. `icm-maintenance`
+#### 4. `icm-maintenance`
 **Location:** `.agents/skills/icm-maintenance/`  
-**Purpose:** Codebase linting, formatting, and directory tree synchronization.
+**Purpose:** Codebase linting, formatting, directory tree synchronization, and repo hygiene verification.  
+**Behavior:** Runs `ruff format .` / `ruff check . --fix`, refreshes `docs/structure.md` via `ops/sync_tree.py`, and verifies `ops/check_repo_hygiene.py` passes with exit code 0.
 
-### 13. `transparent-data-masker`
+#### 5. `strict-agent-pipeline`
+**Location:** `.agents/skills/strict-agent-pipeline/`  
+**Purpose:** Encodes the 9-step coding pipeline aligned with `CODE_PIPELINE.md` and `AGENTS.md`.  
+**Behavior:** Enforces reading `AGENTS.md` + local `CONTEXT.md`, planning first, surgical editing, headless testing, downstream sync, cleanup, documentation updates, and checkpoint-only `graphify update .`.
+
+#### 6. `verification-before-completion`
+**Location:** `.agents/skills/verification-before-completion/`  
+**Purpose:** Enforces observed verification command evidence before claiming work is complete or passing.
+
+#### 7. `goal`
+**Location:** `.agents/skills/goal/`  
+**Purpose:** Autonomous, long-running goal execution protocol for unattended or overnight tasks.  
+**Behavior:** Enforces non-intervention, granular `planning/tasks/` tracking, systematic loop recovery, empirical verification, and explicit termination tokens (`<!-- GOAL_COMPLETE -->`).
+
+#### 8. `lookback`
+**Location:** `.agents/skills/lookback/`  
+**Purpose:** Distills knowledge, steps, and edge-case fixes from a completed session into a reusable Agent Skill.
+
+#### 9. `icm-init`
+**Location:** `.agents/skills/icm-init/`  
+**Purpose:** Scaffolds new projects or packages with the Interpretable Context Methodology (ICM) architecture.
+
+---
+
+### Engineering & Quality
+
+#### 10. `be-ambitious`
+**Location:** `.agents/skills/be-ambitious/`  
+**Purpose:** Elevates task ambition along Altitude (goal beyond the goal), Depth (raw-data rigor checked by an outside judge), and Range (cross-disciplinary execution).
+
+#### 11. `brainstorming`
+**Location:** `.agents/skills/brainstorming/`  
+**Purpose:** Explores user intent, requirements, and design before creative work, enforcing a hard gate against premature coding.
+
+#### 12. `writing-plans`
+**Location:** `.agents/skills/writing-plans/`  
+**Purpose:** Generates fine-grained, dependency-ordered implementation plans optimized for execution and review.
+
+#### 13. `executing-plans`
+**Location:** `.agents/skills/executing-plans/`  
+**Purpose:** Step-by-step inline plan execution with ledger tracking and per-task verification gates.
+
+#### 14. `test-driven-development`
+**Location:** `.agents/skills/test-driven-development/`  
+**Purpose:** Enforces strict test-first development (RED -> GREEN -> REFACTOR).  
+**Behavior:** Never write implementation code before a failing headless unit test exists.
+
+#### 15. `systematic-debugging`
+**Location:** `.agents/skills/systematic-debugging/`  
+**Purpose:** Disciplined 4-phase root cause investigation, condition-based waiting, and defense-in-depth verification.
+
+#### 16. `subagent-driven-development`
+**Location:** `.agents/skills/subagent-driven-development/`  
+**Purpose:** Autonomous subagent orchestration where each task is implemented by a fresh subagent and peer-reviewed before proceeding.
+
+#### 17. `dispatching-parallel-agents`
+**Location:** `.agents/skills/dispatching-parallel-agents/`  
+**Purpose:** Dispatches parallel subagents for 2+ independent, non-overlapping tasks without shared mutable state.
+
+#### 18. `requesting-code-review`
+**Location:** `.agents/skills/requesting-code-review/`  
+**Purpose:** Packages diffs, specs, and review criteria before dispatching or performing formal code reviews.
+
+#### 19. `receiving-code-review`
+**Location:** `.agents/skills/receiving-code-review/`  
+**Purpose:** Enforces technical rigor and verification of code review feedback before applying edits.
+
+#### 20. `finishing-a-development-branch`
+**Location:** `.agents/skills/finishing-a-development-branch/`  
+**Purpose:** Structured branch completion, test verification, diff review, and merge/cleanup options.
+
+#### 21. `using-git-worktrees`
+**Location:** `.agents/skills/using-git-worktrees/`  
+**Purpose:** Isolates feature work from the active workspace using native workspace branching or git worktrees.
+
+#### 22. `writing-skills`
+**Location:** `.agents/skills/writing-skills/`  
+**Purpose:** TDD pressure-testing methodology for authoring, editing, and verifying reusable Agent Skills.
+
+#### 23. `robustness-audit`
+**Location:** `.agents/skills/robustness-audit/`  
+**Purpose:** Verifies headless unit test existence and enforces that zero hardcoded analytical cutoffs exist.
+
+#### 24. `diagnosing-superpowers`
+**Location:** `.agents/skills/diagnosing-superpowers/`  
+**Purpose:** Post-session diagnostic audit for skill misfires, skipped skills, repeated work, and telemetry.
+
+#### 25. `module-migrator`
+**Location:** `.agents/skills/module-migrator/`  
+**Purpose:** Safely migrates code files into modular subproject directories with updated imports and synchronized `CONTEXT.md`.
+
+---
+
+### Data & Analytics Discipline
+
+#### 26. `transparent-data-masker`
 **Location:** `.agents/skills/transparent-data-masker/`  
 **Purpose:** Guarantees transparency and reproducibility in data filtering and masking.  
 **Behavior:** Tracks and logs exact drop counts per criterion before applying combined masks.
 
-### 14. `statistical-batch-orchestrator`
+#### 27. `statistical-batch-orchestrator`
 **Location:** `.agents/skills/statistical-batch-orchestrator/`  
-**Purpose:** Scales single-instance models to batch / population orchestrators with robust null models.
+**Purpose:** Scales single-instance models to batch/population orchestrators with parallelized circular-shift/block nulls and FDR correction.
 
-### 15. `master-presenter`
-**Location:** `.agents/skills/master-presenter/`  
-**Purpose:** Converts findings into a walkthrough PDF presentation deck and narrative script.
+#### 28. `jupyter-pickle-rescuer`
+**Location:** `.agents/skills/jupyter-pickle-rescuer/`  
+**Purpose:** Injects `__main__` monkey-patches so batch scripts can safely load pickled classes serialized in Jupyter notebooks.
 
-### 16. `flavio`
-**Location:** `.agents/skills/flavio/`  
-**Purpose:** Hyper-critical, naive peer reviewer auditing reports and presentation figures.
+#### 29. `run-experiment`
+**Location:** `.agents/skills/run-experiment/`  
+**Purpose:** Safely runs one-off experimental probes, captures outputs, and explicitly reverts temporary changes via git.
 
-### 17. `goal`
-**Location:** `.agents/skills/goal/`  
-**Purpose:** Autonomous, long-running goal execution protocol for overnight or complex tasks.  
-**Behavior:** Enforces 5 pillars of unattended execution: non-intervention, granular tracking, systematic loop recovery, empirical verification, and explicit termination tokens (`<!-- GOAL_COMPLETE -->`).
-
-### 18. `lookback`
-**Location:** `.agents/skills/lookback/`  
-**Purpose:** Distills knowledge, steps, and edge-case fixes from a completed chat session into a reusable Agent Skill.
-
-### 19. `icm-init`
-**Location:** `.agents/skills/icm-init/`  
-**Purpose:** Scaffolds new projects with the Interpretable Context Methodology architecture.
-
-### 20. `graphify`
-**Location:** `.agents/skills/graphify/`  
-**Purpose:** Navigates structural code knowledge graphs via CLI / MCP queries before reading raw files.
-
-### 21. `graphify-agentic-extraction`
-**Location:** `.agents/skills/graphify-agentic-extraction/`  
-**Purpose:** Automates background semantic knowledge graph extraction to bypass API rate limits.
-
-### 22. `diagnosing-superpowers`
-**Location:** `.agents/skills/diagnosing-superpowers/`  
-**Purpose:** Diagnoses failed or degraded agent sessions, tool stumbles, and harness inefficiencies.
-
-### 23. `module-migrator`
-**Location:** `.agents/skills/module-migrator/`  
-**Purpose:** Safely migrates code files into modular subproject directories with synchronized contexts.
-
-### 24. `robustness-audit`
-**Location:** `.agents/skills/robustness-audit/`  
-**Purpose:** Verifies headless unit test existence and enforces that zero hardcoded analytical cutoffs exist.
-
-### 25. `datavis`
+#### 30. `datavis`
 **Location:** `.agents/skills/datavis/`  
-**Purpose:** Generates publication-quality figures, charts, and plots adhering to color, percentage, and readability standards.
-### 26. `be-ambitious`
-**Location:** `.agents/skills/be-ambitious/`  
-**Purpose:** Makes a task or prompt significantly more ambitious using Felix Rieseberg's dimensions of ambition: Altitude (goal beyond the goal), Depth (work like the field's top expert from raw data, checked by an outside judge), and Range (cross-disciplinary tools and actual execution).
+**Purpose:** Generates publication-quality Python figures (`matplotlib`, `seaborn`, `plotly`) enforcing typography, percentage units, and visual hierarchy rules.
+
+#### 31. `master-presenter`
+**Location:** `.agents/skills/master-presenter/`  
+**Purpose:** Converts finished findings into a sequential walkthrough PDF presentation deck and matching narration script.
+
+#### 32. `flavio`
+**Location:** `.agents/skills/flavio/`  
+**Purpose:** Hyper-critical, naive peer reviewer auditing reports and presentation figures page-by-page.
+
+#### 33. `scientific-pdf-dashboard`
+**Location:** `.agents/skills/scientific-pdf-dashboard/`  
+**Purpose:** Standardizes multi-page scientific PDF dashboards from JSON metrics using `PdfPages` and strict memory cleanup.
+
+---
+
+### High-Level Problem Solving & Knowledge Graph
+
+#### 34. `experts_council`
+**Location:** `.agents/skills/experts_council/`  
+**Purpose:** Convenes 3–4 specialized subagents for structured 2-round adversarial debate and consensus synthesis.
+
+#### 35. `fable-method`
+**Location:** `.agents/skills/fable-method/`  
+**Purpose:** Step-by-step problem-solving loop (`classify`, `define done`, `gather evidence`, `decide`, `act surgically`, `verify by observation`, `report outcome-first`) with `plan`, `audit`, and `report` subcommands.
+
+#### 36. `fable-loop`
+**Location:** `.agents/skills/fable-loop/`  
+**Purpose:** End-to-end 4-stage orchestrated workflow (`PLAN -> EXECUTE -> VERIFY -> AUDIT & REPORT`) with parallel scouts and adversarial verifiers.
+
+#### 37. `fable-judge`
+**Location:** `.agents/skills/fable-judge/`  
+**Purpose:** Adversarial verification of finished work (`VERIFIED` / `VERIFIED WITH CAVEATS` / `REFUTED`) via git diff, re-execution, and trap suites.
+
+#### 38. `fable-domain`
+**Location:** `.agents/skills/fable-domain/`  
+**Purpose:** Researches a domain from real sources and generates a workflow + mermaid flowchart, adapter, trap fixture, and smoke eval.
+
+#### 39. `prompter`
+**Location:** `.agents/skills/prompter/`  
+**Purpose:** Builds an external-planner request (one copy-paste prompt plus exact file paths to attach) for `plan=delegate`.
+
+#### 40. `graphify`
+**Location:** `.agents/skills/graphify/`  
+**Purpose:** Builds and queries persistent structural knowledge graphs (`graphify-out/`) via CLI/MCP before reading raw files.
+
+#### 41. `graphify-agentic-extraction`
+**Location:** `.agents/skills/graphify-agentic-extraction/`  
+**Purpose:** Automates background semantic knowledge graph extraction via subagents to bypass external API rate limits.
+
+---
+
+## Science Profile Extension Skills (`--profile science` / `--profile all`, 4)
+
+Installed alongside Core skills when initializing with `--profile science` or `--profile all`:
+
+#### 42. `literature-search`
+**Location:** `.agents/skills/literature-search/`  
+**Purpose:** Systematic, multi-database literature review with PRISMA screening, thematic synthesis, and DOI verification.
+
+#### 43. `literature-to-algorithm`
+**Location:** `.agents/skills/literature-to-algorithm/`  
+**Purpose:** Translates scientific literature and lab methodology into a formal math spec and statistically robust Python engine.
+
+#### 44. `scientific-bullshit-detector`
+**Location:** `.agents/skills/scientific-bullshit-detector/`  
+**Purpose:** Audits statistical methods and hidden assumptions against published literature.
+
+#### 45. `peri-event-tuning`
+**Location:** `.agents/skills/peri-event-tuning/`  
+**Purpose:** Architectural and mathematical specifications for single-cell neural tuning aligned to discrete time-locked behavioral events.

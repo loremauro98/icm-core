@@ -1,5 +1,5 @@
 ---
-name: literature-review
+name: literature-search
 description: Conduct comprehensive, systematic literature reviews using multiple academic databases (PubMed, arXiv, bioRxiv, Semantic Scholar, etc.). This skill should be used when conducting systematic literature reviews, meta-analyses, research synthesis, or comprehensive literature searches across biomedical, scientific, and technical domains. Creates professionally formatted markdown documents and PDFs with verified citations in multiple citation styles (APA, Nature, Vancouver, etc.).
 allowed-tools: [Read, Write, Edit, Bash]
 license: MIT license
@@ -7,13 +7,19 @@ metadata:
     skill-author: K-Dense Inc.
 ---
 
-# Literature Review
+# Literature Search & Systematic Review
+
+> [!NOTE] Local Repository Adaptation
+> Only `SKILL.md` is shipped in this repository copy; upstream K-Dense helper files (`scripts/verify_citations.py`, `scripts/generate_pdf.py`, `scripts/search_databases.py`, `scripts/generate_schematic.py`, `references/citation_styles.md`, `references/database_strategies.md`, and `assets/review_template.md`) are **not** bundled locally.
+> - **Database search:** Use Antigravity's installed global plugin skills (`pubmed-database`, `literature-search-europepmc`, `literature-search-biorxiv`, `literature-search-arxiv`, `literature-search-openalex`, `clinical-trials-database`, plus `uniprot-database`, `chembl-database`, `pdb-database`, `alphafold-database-fetch-and-analyze`) instead of `gget`, `bioservices`, or `scripts/search_databases.py`.
+> - **Citation verification:** Verify DOIs directly via the CrossRef REST API (`https://api.crossref.org/works/<doi>`), `literature-search-openalex`, or `pubmed-database` instead of `scripts/verify_citations.py`.
+> - **Schematics & PDFs:** Generate figures via [`datavis`](../datavis/SKILL.md) / `matplotlib` and PDF decks via [`master-presenter`](../master-presenter/SKILL.md) or [`scientific-pdf-dashboard`](../scientific-pdf-dashboard/SKILL.md) (`pandoc` and `scientific-schematics` are not installed locally).
 
 ## Overview
 
 Conduct systematic, comprehensive literature reviews following rigorous academic methodology. Search multiple literature databases, synthesize findings thematically, verify all citations for accuracy, and generate professional output documents in markdown and PDF formats.
 
-This skill integrates with multiple scientific skills for database access (gget, bioservices, datacommons-client) and provides specialized tools for citation verification, result aggregation, and document generation.
+This skill integrates with Antigravity's installed scientific-literature and biological database plugin skills for database access, citation verification, result aggregation, and document generation.
 
 ## When to Use This Skill
 
@@ -28,27 +34,7 @@ Use this skill when:
 
 ## Visual Enhancement with Scientific Schematics
 
-**⚠️ MANDATORY: Every literature review MUST include at least 1-2 AI-generated figures using the scientific-schematics skill.**
-
-This is not optional. Literature reviews without visual elements are incomplete. Before finalizing any document:
-1. Generate at minimum ONE schematic or diagram (e.g., PRISMA flow diagram for systematic reviews)
-2. Prefer 2-3 figures for comprehensive reviews (search strategy flowchart, thematic synthesis diagram, conceptual framework)
-
-**How to generate figures:**
-- Use the **scientific-schematics** skill to generate AI-powered publication-quality diagrams
-- Simply describe your desired diagram in natural language
-- Nano Banana Pro will automatically generate, review, and refine the schematic
-
-**How to generate schematics:**
-```bash
-python scripts/generate_schematic.py "your diagram description" -o figures/output.png
-```
-
-The AI will automatically:
-- Create publication-quality images with proper formatting
-- Review and refine through multiple iterations
-- Ensure accessibility (colorblind-friendly, high contrast)
-- Save outputs in the figures/ directory
+For systematic reviews or comprehensive synthesis reports, include 1–2 diagrams (e.g., PRISMA flow diagram, search strategy flowchart, thematic synthesis diagram) using [`datavis`](../datavis/SKILL.md), `matplotlib`, or the `image-generator` subagent (upstream `scientific-schematics` / `scripts/generate_schematic.py` is not installed in this repository).
 
 **When to add schematics:**
 - PRISMA flow diagrams for systematic reviews
@@ -57,9 +43,6 @@ The AI will automatically:
 - Research gap visualization maps
 - Citation network diagrams
 - Conceptual framework illustrations
-- Any complex concept that benefits from visualization
-
-For detailed guidance on creating schematics, refer to the scientific-schematics skill documentation.
 
 ---
 
@@ -96,21 +79,19 @@ Literature reviews follow a structured, multi-phase workflow:
 
    Select databases appropriate for the domain:
 
-   **Biomedical & Life Sciences:**
-   - Use `gget` skill: `gget search pubmed "search terms"` for PubMed/PMC
-   - Use `gget` skill: `gget search biorxiv "search terms"` for preprints
-   - Use `bioservices` skill for ChEMBL, KEGG, UniProt, etc.
+   **Biomedical & Life Sciences (Antigravity `scientific-literature` & `chemistry` plugins):**
+   - `pubmed-database` for PubMed/PMC queries and NCBI E-utilities
+   - `literature-search-europepmc` for Europe PMC full-text XML and citations
+   - `literature-search-biorxiv` for bioRxiv/medRxiv preprints (use narrow 1–4 week date windows + category)
+   - `clinical-trials-database` for ClinicalTrials.gov APIv2 queries
 
    **General Scientific Literature:**
-   - Search arXiv via direct API (preprints in physics, math, CS, q-bio)
-   - Search Semantic Scholar via API (200M+ papers, cross-disciplinary)
-   - Use Google Scholar for comprehensive coverage (manual or careful scraping)
+   - `literature-search-arxiv` for arXiv preprints (physics, math, CS, q-bio)
+   - `literature-search-openalex` for cross-disciplinary works, citations, authors, and open-access PDFs
+   - Semantic Scholar / Google Scholar (via `search_web` or `browseros-neo` when needed)
 
-   **Specialized Databases:**
-   - Use `gget alphafold` for protein structures
-   - Use `gget cosmic` for cancer genomics
-   - Use `datacommons-client` for demographic/statistical data
-   - Use specialized databases as appropriate for the domain
+   **Specialized Biological Databases:**
+   - `uniprot-database`, `ncbi-sequence-fetch`, `protein-sequence-msa`, `pdb-database`, `alphafold-database-fetch-and-analyze`, `chembl-database`, `pubchem-database`, `opentargets-database`, `gtex-database`, `ensembl-database`, `reactome-database`
 
 2. **Document Search Parameters**:
    ```markdown
@@ -131,23 +112,13 @@ Literature reviews follow a structured, multi-phase workflow:
    Repeat for each database searched.
 
 3. **Export and Aggregate Results**:
-   - Export results in JSON format from each database
-   - Combine all results into a single file
-   - Use `scripts/search_databases.py` for post-processing:
-     ```bash
-     python search_databases.py combined_results.json \
-       --deduplicate \
-       --format markdown \
-       --output aggregated_results.md
-     ```
+   - Export results in JSON or structured Markdown from each database plugin skill
+   - Combine and deduplicate results by DOI (primary) or normalized title (fallback) in Python (`scripts/search_databases.py` is not bundled locally)
 
 ### Phase 3: Screening and Selection
 
 1. **Deduplication**:
-   ```bash
-   python search_databases.py results.json --deduplicate --output unique_results.json
-   ```
-   - Removes duplicates by DOI (primary) or title (fallback)
+   - Remove duplicates programmatically in Python by DOI (primary) or title (fallback)
    - Document number of duplicates removed
 
 2. **Title Screening**:
@@ -199,10 +170,8 @@ Literature reviews follow a structured, multi-phase workflow:
 
 ### Phase 5: Synthesis and Analysis
 
-1. **Create Review Document** from template:
-   ```bash
-   cp assets/review_template.md my_literature_review.md
-   ```
+1. **Create Review Document**:
+   - Create a Markdown review document with standard sections (Abstract, Introduction, Search Strategy & PRISMA Selection, Thematic Results, Critical Analysis & Gaps, Discussion, Verified References — `assets/review_template.md` is not bundled in this repo copy).
 
 2. **Write Thematic Synthesis** (NOT study-by-study summaries):
    - Organize Results section by themes or research questions
@@ -240,53 +209,32 @@ Literature reviews follow a structured, multi-phase workflow:
 **CRITICAL**: All citations must be verified for accuracy before final submission.
 
 1. **Verify All DOIs**:
-   ```bash
-   python scripts/verify_citations.py my_literature_review.md
-   ```
-
-   This script:
-   - Extracts all DOIs from the document
-   - Verifies each DOI resolves correctly
-   - Retrieves metadata from CrossRef
-   - Generates verification report
-   - Outputs properly formatted citations
+   - Query the CrossRef REST API (`https://api.crossref.org/works/<doi>`), `literature-search-openalex`, or `pubmed-database` (`scripts/verify_citations.py` is not bundled locally).
+   - Confirm each DOI resolves, and verify author names, titles, years, and journal details match.
 
 2. **Review Verification Report**:
-   - Check for any failed DOIs
-   - Verify author names, titles, and publication details match
-   - Correct any errors in the original document
-   - Re-run verification until all citations pass
+   - Check for any failed DOIs and correct metadata mismatches in the review document.
+   - Re-verify until every cited DOI/PMID resolves accurately.
 
 3. **Format Citations Consistently**:
-   - Choose one citation style and use throughout (see `references/citation_styles.md`)
-   - Common styles: APA, Nature, Vancouver, Chicago, IEEE
-   - Use verification script output to format citations correctly
-   - Ensure in-text citations match reference list format
+   - Choose one citation style and use it throughout (see the **Citation Style Guide** below; `references/citation_styles.md` is not bundled locally).
+   - Common styles: APA, Nature, Vancouver, Chicago, IEEE.
+   - Ensure in-text citations match the reference list format.
 
 ### Phase 7: Document Generation
 
-1. **Generate PDF**:
-   ```bash
-   python scripts/generate_pdf.py my_literature_review.md \
-     --citation-style apa \
-     --output my_review.pdf
-   ```
-
-   Options:
-   - `--citation-style`: apa, nature, chicago, vancouver, ieee
-   - `--no-toc`: Disable table of contents
-   - `--no-numbers`: Disable section numbering
-   - `--check-deps`: Check if pandoc/xelatex are installed
+1. **Generate PDF (Optional / Python-based)**:
+   - Export figures and multi-page PDF decks using Python (`matplotlib.backends.backend_pdf.PdfPages`, [`master-presenter`](../master-presenter/SKILL.md), or [`scientific-pdf-dashboard`](../scientific-pdf-dashboard/SKILL.md)) — upstream `scripts/generate_pdf.py` and `pandoc` are not bundled/installed locally.
 
 2. **Review Final Output**:
-   - Check PDF formatting and layout
+   - Check PDF/Markdown formatting and layout
    - Verify all sections are present
    - Ensure citations render correctly
    - Check that figures/tables appear properly
    - Verify table of contents is accurate
 
 3. **Quality Checklist**:
-   - [ ] All DOIs verified with verify_citations.py
+   - [ ] All DOIs verified against CrossRef / OpenAlex / PubMed
    - [ ] Citations formatted consistently
    - [ ] PRISMA flow diagram included (for systematic reviews)
    - [ ] Search methodology fully documented
@@ -295,21 +243,13 @@ Literature reviews follow a structured, multi-phase workflow:
    - [ ] Quality assessment completed
    - [ ] Limitations acknowledged
    - [ ] References complete and accurate
-   - [ ] PDF generates without errors
+   - [ ] Output Markdown / PDF renders without errors
 
 ## Database-Specific Search Guidance
 
 ### PubMed / PubMed Central
 
-Access via `gget` skill:
-```bash
-# Search PubMed
-gget search pubmed "CRISPR gene editing" -l 100
-
-# Search with filters
-# Use PubMed Advanced Search Builder to construct complex queries
-# Then execute via gget or direct Entrez API
-```
+Access via the `pubmed-database` or `literature-search-europepmc` plugin skills (or direct NCBI E-utilities).
 
 **Search tips**:
 - Use MeSH terms: `"sickle cell disease"[MeSH]`
@@ -320,10 +260,7 @@ gget search pubmed "CRISPR gene editing" -l 100
 
 ### bioRxiv / medRxiv
 
-Access via `gget` skill:
-```bash
-gget search biorxiv "CRISPR sickle cell" -l 50
-```
+Access via the `literature-search-biorxiv` plugin skill (use narrow 1–4 week date ranges + category to avoid timeouts).
 
 **Important considerations**:
 - Preprints are not peer-reviewed
@@ -333,7 +270,7 @@ gget search biorxiv "CRISPR sickle cell" -l 50
 
 ### arXiv
 
-Access via direct API or WebFetch:
+Access via the `literature-search-arxiv` plugin skill (or direct arXiv API):
 ```python
 # Example search categories:
 # q-bio.QM (Quantitative Methods)
@@ -346,31 +283,29 @@ Access via direct API or WebFetch:
 search_query = "cat:q-bio.QM AND ti:\"single cell sequencing\""
 ```
 
-### Semantic Scholar
+### Semantic Scholar & OpenAlex
 
-Access via direct API (requires API key, or use free tier):
-- 200M+ papers across all fields
+Access via `literature-search-openalex` (250M+ scholarly works, open-access PDFs, citation graphs) or Semantic Scholar API:
 - Excellent for cross-disciplinary searches
 - Provides citation graphs and paper recommendations
 - Use for finding highly influential papers
 
 ### Specialized Biomedical Databases
 
-Use appropriate skills:
-- **ChEMBL**: `bioservices` skill for chemical bioactivity
-- **UniProt**: `gget` or `bioservices` skill for protein information
-- **KEGG**: `bioservices` skill for pathways and genes
-- **COSMIC**: `gget` skill for cancer mutations
-- **AlphaFold**: `gget alphafold` for protein structures
-- **PDB**: `gget` or direct API for experimental structures
+Use installed Antigravity science plugin skills:
+- **ChEMBL**: `chembl-database`
+- **UniProt**: `uniprot-database`
+- **Reactome**: `reactome-database`
+- **Ensembl**: `ensembl-database`
+- **AlphaFold**: `alphafold-database-fetch-and-analyze`
+- **PDB**: `pdb-database`
 
 ### Citation Chaining
 
 Expand search via citation networks:
 
 1. **Forward citations** (papers citing key papers):
-   - Use Google Scholar "Cited by"
-   - Use Semantic Scholar or OpenAlex APIs
+   - Use OpenAlex (`literature-search-openalex`), Europe PMC (`literature-search-europepmc`), or Google Scholar "Cited by"
    - Identifies newer research building on seminal work
 
 2. **Backward citations** (references from key papers):
@@ -380,7 +315,7 @@ Expand search via citation networks:
 
 ## Citation Style Guide
 
-Detailed formatting guidelines are in `references/citation_styles.md`. Quick reference:
+Quick reference (`references/citation_styles.md` is not bundled locally):
 
 ### APA (7th Edition)
 - In-text: (Smith et al., 2023)
@@ -394,7 +329,7 @@ Detailed formatting guidelines are in `references/citation_styles.md`. Quick ref
 - In-text: Superscript numbers^1,2^
 - Reference: Smith JD, Johnson ML, Williams KR. Title. Nat Rev Drug Discov. 2023;22(4):301-18.
 
-**Always verify citations** with verify_citations.py before finalizing.
+**Always verify citations** against CrossRef / OpenAlex / PubMed before finalizing.
 
 ### Prioritizing High-Impact Papers (CRITICAL)
 
@@ -448,12 +383,6 @@ For any topic, identify foundational work by:
 5. **Sort by citations**: When available, sort search results by citation count to surface influential work first
 
 ### Screening and Selection
-1. **Use multiple databases** (minimum 3): Ensures comprehensive coverage
-2. **Include preprint servers**: Captures latest unpublished findings
-3. **Document everything**: Search strings, dates, result counts for reproducibility
-4. **Test and refine**: Run pilot searches, review results, adjust search terms
-
-### Screening and Selection
 1. **Use clear criteria**: Document inclusion/exclusion criteria before screening
 2. **Screen systematically**: Title → Abstract → Full text
 3. **Document exclusions**: Record reasons for excluding studies
@@ -467,13 +396,13 @@ For any topic, identify foundational work by:
 
 ### Quality and Reproducibility
 1. **Assess study quality**: Use appropriate quality assessment tools
-2. **Verify all citations**: Run verify_citations.py script
+2. **Verify all citations**: Check every DOI against CrossRef / OpenAlex / PubMed
 3. **Document methodology**: Provide enough detail for others to reproduce
 4. **Follow guidelines**: Use PRISMA for systematic reviews
 
 ### Writing
 1. **Be objective**: Present evidence fairly, acknowledge limitations
-2. **Be systematic**: Follow structured template
+2. **Be systematic**: Follow structured sections (Abstract, Methods, Thematic Results, Discussion, References)
 3. **Be specific**: Include numbers, statistics, effect sizes where available
 4. **Be clear**: Use clear headings, logical flow, thematic organization
 
@@ -482,7 +411,7 @@ For any topic, identify foundational work by:
 1. **Single database search**: Misses relevant papers; always search multiple databases
 2. **No search documentation**: Makes review irreproducible; document all searches
 3. **Study-by-study summary**: Lacks synthesis; organize thematically instead
-4. **Unverified citations**: Leads to errors; always run verify_citations.py
+4. **Unverified citations**: Leads to errors; always verify DOIs via CrossRef / OpenAlex / PubMed
 5. **Too broad search**: Yields thousands of irrelevant results; refine with specific terms
 6. **Too narrow search**: Misses relevant papers; include synonyms and related terms
 7. **Ignoring preprints**: Misses latest findings; include bioRxiv, medRxiv, arXiv
@@ -492,94 +421,33 @@ For any topic, identify foundational work by:
 
 ## Example Workflow
 
-Complete workflow for a biomedical literature review:
+Complete workflow using installed Antigravity plugin skills and local Python tools:
 
-```bash
-# 1. Create review document from template
-cp assets/review_template.md crispr_sickle_cell_review.md
-
-# 2. Search multiple databases using appropriate skills
-# - Use gget skill for PubMed, bioRxiv
-# - Use direct API access for arXiv, Semantic Scholar
-# - Export results in JSON format
-
-# 3. Aggregate and process results
-python scripts/search_databases.py combined_results.json \
-  --deduplicate \
-  --rank citations \
-  --year-start 2015 \
-  --year-end 2024 \
-  --format markdown \
-  --output search_results.md \
-  --summary
-
-# 4. Screen results and extract data
-# - Manually screen titles, abstracts, full texts
-# - Extract key data into the review document
-# - Organize by themes
-
-# 5. Write the review following template structure
-# - Introduction with clear objectives
-# - Detailed methodology section
-# - Results organized thematically
-# - Critical discussion
-# - Clear conclusions
-
-# 6. Verify all citations
-python scripts/verify_citations.py crispr_sickle_cell_review.md
-
-# Review the citation report
-cat crispr_sickle_cell_review_citation_report.json
-
-# Fix any failed citations and re-verify
-python scripts/verify_citations.py crispr_sickle_cell_review.md
-
-# 7. Generate professional PDF
-python scripts/generate_pdf.py crispr_sickle_cell_review.md \
-  --citation-style nature \
-  --output crispr_sickle_cell_review.pdf
-
-# 8. Review final PDF and markdown outputs
-```
+1. **Create the Markdown review document** (`crispr_sickle_cell_review.md`) with Abstract, Search Strategy, PRISMA Counts, Thematic Synthesis, Discussion, and References sections.
+2. **Search multiple databases** using `pubmed-database`, `literature-search-europepmc`, `literature-search-biorxiv`, `literature-search-arxiv`, and `literature-search-openalex`.
+3. **Deduplicate and rank results** in Python by DOI / normalized title and citation count.
+4. **Screen results and extract data** (title → abstract → full text) and organize findings by themes.
+5. **Verify all DOIs** against the CrossRef REST API (`https://api.crossref.org/works/<doi>`) or `literature-search-openalex`.
+6. **Generate figures / PDF** (if requested) with [`datavis`](../datavis/SKILL.md) / `matplotlib` (`PdfPages`) or [`master-presenter`](../master-presenter/SKILL.md).
 
 ## Integration with Other Skills
 
-This skill works seamlessly with other scientific skills:
+### Database Access Skills (Antigravity Global Plugins)
+- **Literature & Preprints**: `pubmed-database`, `literature-search-europepmc`, `literature-search-biorxiv`, `literature-search-arxiv`, `literature-search-openalex`, `clinical-trials-database`
+- **Proteins & Pathways**: `uniprot-database`, `ncbi-sequence-fetch`, `pdb-database`, `alphafold-database-fetch-and-analyze`, `reactome-database`, `ensembl-database`
+- **Chemistry & Targets**: `chembl-database`, `pubchem-database`, `opentargets-database`
 
-### Database Access Skills
-- **gget**: PubMed, bioRxiv, COSMIC, AlphaFold, Ensembl, UniProt
-- **bioservices**: ChEMBL, KEGG, Reactome, UniProt, PubChem
-- **datacommons-client**: Demographics, economics, health statistics
-
-### Analysis Skills
-- **pydeseq2**: RNA-seq differential expression (for methods sections)
-- **scanpy**: Single-cell analysis (for methods sections)
-- **anndata**: Single-cell data (for methods sections)
-- **biopython**: Sequence analysis (for background sections)
-
-### Visualization Skills
-- **matplotlib**: Generate figures and plots for review
-- **seaborn**: Statistical visualizations
-
-### Writing Skills
-- **brand-guidelines**: Apply institutional branding to PDF
-- **internal-comms**: Adapt review for different audiences
+### Visualization & Deck Skills (Local `.agents/skills/`)
+- [`datavis`](../datavis/SKILL.md): Python charts and publication figures (`matplotlib`, `seaborn`)
+- [`master-presenter`](../master-presenter/SKILL.md) / [`scientific-pdf-dashboard`](../scientific-pdf-dashboard/SKILL.md): Multi-page PDF reports
 
 ## Resources
 
-### Bundled Resources
-
-**Scripts:**
-- `scripts/verify_citations.py`: Verify DOIs and generate formatted citations
-- `scripts/generate_pdf.py`: Convert markdown to professional PDF
-- `scripts/search_databases.py`: Process, deduplicate, and format search results
-
-**References:**
-- `references/citation_styles.md`: Detailed citation formatting guide (APA, Nature, Vancouver, Chicago, IEEE)
-- `references/database_strategies.md`: Comprehensive database search strategies
-
-**Assets:**
-- `assets/review_template.md`: Complete literature review template with all sections
+### Upstream K-Dense Assets (Not Bundled in This Repo Copy)
+The following paths appeared in the upstream K-Dense distribution and do **not** exist locally — do not invoke them:
+- `scripts/verify_citations.py`, `scripts/generate_pdf.py`, `scripts/search_databases.py`, `scripts/generate_schematic.py`
+- `references/citation_styles.md`, `references/database_strategies.md`
+- `assets/review_template.md`
 
 ### External Resources
 
@@ -592,6 +460,7 @@ This skill works seamlessly with other scientific skills:
 - MeSH Browser: https://meshb.nlm.nih.gov/search
 - PubMed Advanced Search: https://pubmed.ncbi.nlm.nih.gov/advanced/
 - Boolean Search Guide: https://www.ncbi.nlm.nih.gov/books/NBK3827/
+- CrossRef REST API: https://api.crossref.org/
 
 **Citation Styles:**
 - APA Style: https://apastyle.apa.org/
@@ -600,30 +469,12 @@ This skill works seamlessly with other scientific skills:
 
 ## Dependencies
 
-### Required Python Packages
-```bash
-pip install requests  # For citation verification
-```
-
-### Required System Tools
-```bash
-# For PDF generation
-brew install pandoc  # macOS
-apt-get install pandoc  # Linux
-
-# For LaTeX (PDF generation)
-brew install --cask mactex  # macOS
-apt-get install texlive-xetex  # Linux
-```
-
-Check dependencies:
-```bash
-python scripts/generate_pdf.py --check-deps
-```
+- **Python (`requests`)**: Useful if querying CrossRef or REST APIs directly from a script.
+- **Global plugins**: Ensure the `scientific-literature` (and `chemistry` / `structural-biology` / `genomics` as needed) plugins are enabled in Antigravity.
 
 ## Summary
 
-This literature-review skill provides:
+This `literature-search` skill provides:
 
 1. **Systematic methodology** following academic best practices
 2. **Multi-database integration** via existing scientific skills

@@ -9,6 +9,8 @@ Invoked via `/prompter`, "use prompter", "outsource planning for...", "delegate 
 
 The output lives in the chat. Do not write a prompt document, a context folder, or any other artifact.
 
+> **Gate Alignment:** Governed by [`delegation-plan.md`](../skills-orchestrator/references/delegation-plan.md) §2 (`plan=delegate`: output only the copy-paste prompt and exact file paths in chat; never create an ad-hoc context folder, and validate the returned plan against the repo before dispatching subagents).
+
 ---
 
 ## Workflow
@@ -22,13 +24,13 @@ Identify the problem. If the statement lacks essential detail, ask brief clarify
 Spawn a read-only context subagent with the harness's native subagent tool. Name it `prompter_context_gatherer` and give it this protocol:
 
 ```text
-You are a context extraction specialist for the project.
+You are a context extraction specialist for this repository.
 Gather complete, precise context for a given analytical or coding problem so it can be outsourced to an external LLM or human expert.
 
 1. Serena & code search: locate exact functions, data structures, variables, and module boundaries.
 2. Graphify: run `graphify query "<problem keywords>"`, `graphify path`, and `graphify explain` to map dependencies.
-3. Local context: read `CONTEXT.md` files in the relevant directories, `AGENTS.md`, and any relevant `math_spec.md` or `REFERENCES.md`.
-4. Domain constraints: extract key parameters (frame rates, sampling rates, normalization rules, cell counts, shuffle numbers).
+3. Local context: read `CONTEXT.md` files in the relevant directories, `AGENTS.md`, and any relevant specification files.
+4. Domain constraints: extract key parameters (rates, normalization rules, cutoffs, seeds, shuffle counts).
 
 Return a structured summary of code references, equations, input/output schemas, and project rules. Also return the exact file paths the external worker needs, ranked by importance.
 ```

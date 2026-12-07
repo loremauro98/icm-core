@@ -14,6 +14,7 @@ To prevent language server resource exhaustion and unexpected session drops:
      `> [Context Health: ~Xk / 1,000k (Y%) | Turn Z]`
 
 2. **Compaction & Session Reset Alert:**
+   - **Mandatory turn-end check:** Whenever a session reaches ~10 turns or `>= 150k` tokens, include `[Context Health: ...]` in the reply so high-load sessions never silently auto-compact.
    - **Threshold Warning (>= 150k tokens or >= 40 turns):** Add a proactive recommendation warning:
-     `> [!TIP] Context load is growing (>150k tokens). Consider running `/compact` or starting a fresh session for the next task to keep the backend responsive and prevent restarts.`
-   - **Critical Warning (>= 200k tokens or >= 75 turns):** Strongly advise running `/compact` or starting a fresh session before executing heavy multi-file diffs.
+     `> [!TIP] Context load is growing (>150k tokens). Consider running bare `/compact` (note: prefixed text like `ok /compact` will not trigger it) or starting a fresh session for the next task to keep the backend responsive and prevent restarts.`
+   - **Critical Warning (>= 200k tokens or >= 75 turns):** Strongly advise running bare `/compact` or starting a fresh session before executing heavy multi-file diffs.

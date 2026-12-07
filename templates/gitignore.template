@@ -30,9 +30,11 @@ ENV/
 .ipynb_checkpoints
 */.ipynb_checkpoints/*
 
-# IDEs & System
+# IDEs, Agent Tooling & System
 .vscode/
 .idea/
+.superpowers/
+.kiro/
 .DS_Store
 Thumbs.db
 

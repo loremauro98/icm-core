@@ -7,14 +7,15 @@ architecture and Skills Orchestration framework for any project on any computer.
 Works across Windows, macOS, and Linux without requiring external dependencies.
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import platform
 import shutil
 import subprocess
-import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Any
 
 # Attempt import from local package if running within repo; fallback to bundled defaults
 try:
@@ -22,7 +23,6 @@ try:
         CORE_PORTABLE_SKILLS,
         DEFAULT_WORKSPACES,
         SCIENCE_EXTENSION_SKILLS,
-        WorkspaceDefinition,
     )
 except ImportError:
     # Embedded fallback definitions when distributed as standalone file
@@ -78,7 +78,7 @@ except ImportError:
     DEFAULT_WORKSPACES = {}
 
 
-def render_template(content: str, variables: Dict[str, str]) -> str:
+def render_template(content: str, variables: dict[str, str]) -> str:
     """Simple string template substitution replacing {{ KEY }} with value."""
     result = content
     for key, val in variables.items():
@@ -104,7 +104,9 @@ def setup_skills_junction(target_dir: Path) -> bool:
     if is_windows:
         # Use Windows directory junction (mklink /J) - requires NO administrator privileges
         cmd = f'cmd /c mklink /J "{claude_skills.resolve()}" "{agents_skills.resolve()}"'
-        res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        res = subprocess.run(
+            cmd, shell=True, capture_output=True, text=True, check=False
+        )
         if res.returncode != 0:
             # Fallback to standard symlink if junction fails
             try:
@@ -126,13 +128,13 @@ def setup_skills_junction(target_dir: Path) -> bool:
 
 
 def copy_skills(
-    source_skills_dir: Path, target_dir: Path, skill_names: List[str]
-) -> List[str]:
+    source_skills_dir: Path, target_dir: Path, skill_names: list[str]
+) -> list[str]:
     """Copies designated skills from source skills directory to project .agents/skills."""
     dest_skills_dir = target_dir / ".agents" / "skills"
     dest_skills_dir.mkdir(parents=True, exist_ok=True)
 
-    copied: List[str] = []
+    copied: list[str] = []
     for skill_name in skill_names:
         src = source_skills_dir / skill_name
         dest = dest_skills_dir / skill_name
@@ -144,6 +146,115 @@ def copy_skills(
     return copied
 
 
+def _resolve_templates_dir(templates_dir: Path | None) -> Path:
+    """Locate the framework templates directory."""
+    if templates_dir is not None and templates_dir.exists():
+        return templates_dir
+    module_dir = Path(__file__).parent.resolve()
+    candidates = [
+        module_dir / "templates",
+        module_dir / ".." / "templates",
+        module_dir.parent / "framework_exporter" / "templates",
+    ]
+    for candidate in candidates:
+        if candidate.exists() and (candidate / "AGENTS.md.template").exists():
+            return candidate
+    raise FileNotFoundError("Could not locate framework templates directory.")
+
+
+def _render_workspace_contexts(
+    target_dir: Path, templates_dir: Path, workspaces: list[str]
+) -> None:
+    """Render Layer 2 CONTEXT.md contracts for each workspace."""
+    context_tmpl = (templates_dir / "CONTEXT.md.template").read_text(encoding="utf-8")
+    for ws in workspaces:
+        ws_def = DEFAULT_WORKSPACES.get(ws) if DEFAULT_WORKSPACES else None
+        ws_vars = {
+            "WORKSPACE_NAME": ws,
+            "WORKSPACE_PURPOSE": (
+                ws_def.purpose
+                if ws_def
+                else f"Workspace for {ws} components and procedures."
+            ),
+            "WORKSPACE_INPUTS": (
+                ws_def.inputs
+                if ws_def
+                else f"Authorized upstream inputs designated for {ws}."
+            ),
+            "WORKSPACE_PROCESS": (
+                ws_def.process
+                if ws_def
+                else f"Procedures and transformations belonging to {ws}."
+            ),
+            "WORKSPACE_OUTPUTS": (
+                ws_def.outputs if ws_def else f"Artifacts produced under /{ws}."
+            ),
+        }
+        constraints = (
+            ws_def.constraints
+            if ws_def
+            else [f"Follow 9-step pipeline before making edits in /{ws}."]
+        )
+        content = render_template(context_tmpl, ws_vars)
+        constraint_block = "\n".join(f"- **{c}**" for c in constraints)
+        content = content.replace(
+            "{% for constraint in WORKSPACE_CONSTRAINTS %}\n- **{{ constraint }}**\n{% endfor %}",
+            constraint_block,
+        )
+        (target_dir / ws / "CONTEXT.md").write_text(content, encoding="utf-8")
+
+
+def _resolve_skills_source(custom_skills_source: Path | None) -> Path | None:
+    """Locate the portable skills directory."""
+    if custom_skills_source is not None and custom_skills_source.exists():
+        return custom_skills_source
+    curr = Path(__file__).parent.resolve()
+    candidates = [
+        curr / "skills",
+        curr / ".." / ".." / ".agents" / "skills",
+        curr / ".." / "skills",
+        Path.cwd() / ".agents" / "skills",
+    ]
+    for candidate in candidates:
+        if candidate.exists() and (candidate / "skills-orchestrator").exists():
+            return candidate
+    return None
+
+
+def _deploy_rules(target_dir: Path, templates_dir: Path) -> int:
+    """Copy portable rules files into .agents/rules/."""
+    curr = Path(__file__).parent.resolve()
+    candidates = [
+        curr / "rules",
+        templates_dir.parent / "rules",
+        templates_dir / "rules",
+    ]
+    rules_source = next((c for c in candidates if c.exists() and c.is_dir()), None)
+    if rules_source is None:
+        return 0
+    dest_rules_dir = target_dir / ".agents" / "rules"
+    dest_rules_dir.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for r_file in rules_source.glob("*.md"):
+        shutil.copy2(r_file, dest_rules_dir / r_file.name)
+        copied += 1
+    return copied
+
+
+def _deploy_ops_scripts(target_dir: Path, templates_dir: Path) -> int:
+    """Deploy portable ops maintenance and hygiene scripts into ops/."""
+    ops_tmpl_dir = templates_dir / "ops"
+    if not ops_tmpl_dir.is_dir():
+        return 0
+    copied = 0
+    for script_name in ("sync_tree.py", "check_repo_hygiene.py"):
+        src_script = ops_tmpl_dir / script_name
+        if src_script.is_file():
+            shutil.copy2(src_script, target_dir / "ops" / script_name)
+            copied += 1
+    return copied
+
+
 def scaffold_project(
     target_dir: Path,
     project_name: str,
@@ -151,28 +262,13 @@ def scaffold_project(
     conda_env: str,
     author: str,
     profile: str = "core",
-    custom_skills_source: Optional[Path] = None,
-    templates_dir: Optional[Path] = None,
-) -> Dict[str, any]:
+    custom_skills_source: Path | None = None,
+    templates_dir: Path | None = None,
+) -> dict[str, Any]:
     """Scaffolds a complete ICM project into target_dir."""
     target_dir = target_dir.resolve()
     target_dir.mkdir(parents=True, exist_ok=True)
-
-    # Locate templates directory
-    if templates_dir is None or not templates_dir.exists():
-        module_dir = Path(__file__).parent.resolve()
-        candidates = [
-            module_dir / "templates",
-            module_dir / ".." / "templates",
-            module_dir.parent / "framework_exporter" / "templates",
-        ]
-        for c in candidates:
-            if c.exists() and (c / "AGENTS.md.template").exists():
-                templates_dir = c
-                break
-
-    if not templates_dir or not templates_dir.exists():
-        raise FileNotFoundError("Could not locate framework templates directory.")
+    templates_dir = _resolve_templates_dir(templates_dir)
 
     variables = {
         "PROJECT_NAME": project_name,
@@ -188,11 +284,12 @@ def scaffold_project(
     (target_dir / "planning" / "tasks").mkdir(parents=True, exist_ok=True)
     (target_dir / "planning" / "tasks" / "archive").mkdir(parents=True, exist_ok=True)
 
-    # 2. Render AGENTS.md
+    # 2. Render AGENTS.md & CLAUDE.md
     agents_tmpl = (templates_dir / "AGENTS.md.template").read_text(encoding="utf-8")
     (target_dir / "AGENTS.md").write_text(
         render_template(agents_tmpl, variables), encoding="utf-8"
     )
+    (target_dir / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
 
     # 3. Render CODE_PIPELINE.md
     pipeline_tmpl = (templates_dir / "CODE_PIPELINE.md.template").read_text(
@@ -201,50 +298,9 @@ def scaffold_project(
     (target_dir / "CODE_PIPELINE.md").write_text(pipeline_tmpl, encoding="utf-8")
 
     # 4. Render Workspace CONTEXT.md files
-    context_tmpl = (templates_dir / "CONTEXT.md.template").read_text(encoding="utf-8")
-    for ws in workspaces:
-        ws_def = DEFAULT_WORKSPACES.get(ws) if DEFAULT_WORKSPACES else None
-        purpose = (
-            ws_def.purpose
-            if ws_def
-            else f"Workspace for {ws} components and procedures."
-        )
-        inputs = (
-            ws_def.inputs
-            if ws_def
-            else f"Authorized upstream inputs designated for {ws}."
-        )
-        process = (
-            ws_def.process
-            if ws_def
-            else f"Procedures and transformations belonging to {ws}."
-        )
-        outputs = (
-            ws_def.outputs if ws_def else f"Artifacts produced under /{ws}."
-        )
-        constraints = (
-            ws_def.constraints
-            if ws_def
-            else [f"Follow 9-step pipeline before making edits in /{ws}."]
-        )
+    _render_workspace_contexts(target_dir, templates_dir, workspaces)
 
-        ws_vars = {
-            "WORKSPACE_NAME": ws,
-            "WORKSPACE_PURPOSE": purpose,
-            "WORKSPACE_INPUTS": inputs,
-            "WORKSPACE_PROCESS": process,
-            "WORKSPACE_OUTPUTS": outputs,
-        }
-        content = render_template(context_tmpl, ws_vars)
-        # Render constraint items
-        constraint_block = "\n".join(f"- **{c}**" for c in constraints)
-        content = content.replace(
-            "{% for constraint in WORKSPACE_CONSTRAINTS %}\n- **{{ constraint }}**\n{% endfor %}",
-            constraint_block,
-        )
-        (target_dir / ws / "CONTEXT.md").write_text(content, encoding="utf-8")
-
-    # 5. Render Documentation & Changelog
+    # 5. Render Documentation, Changelog & Structure
     skills_tmpl = (templates_dir / "CUSTOM_SKILLS.md.template").read_text(
         encoding="utf-8"
     )
@@ -257,6 +313,20 @@ def scaffold_project(
     )
     (target_dir / "docs" / "CHANGELOG.md").write_text(
         render_template(changelog_tmpl, variables), encoding="utf-8"
+    )
+
+    structure_tmpl_path = templates_dir / "structure.md.template"
+    structure_content = (
+        render_template(structure_tmpl_path.read_text(encoding="utf-8"), variables)
+        if structure_tmpl_path.is_file()
+        else (
+            f"# Project Architecture Structure: {project_name}\n\n"
+            "This document outlines the directory structure of the repository.\n\n"
+            "## Directory Tree\n"
+        )
+    )
+    (target_dir / "docs" / "structure.md").write_text(
+        structure_content, encoding="utf-8"
     )
 
     # 6. Configure .claude settings & output styles
@@ -281,58 +351,32 @@ def scaffold_project(
     (target_dir / ".graphifyignore").write_text(graphify_tmpl, encoding="utf-8")
 
     # 8. Copy Skills Bundle
-    skills_source = custom_skills_source
-    if skills_source is None or not skills_source.exists():
-        # Check standard locations
-        curr = Path(__file__).parent.resolve()
-        candidates = [
-            curr / "skills",
-            curr / ".." / ".." / ".agents" / "skills",
-            curr / ".." / "skills",
-            Path.cwd() / ".agents" / "skills",
-        ]
-        for c in candidates:
-            if c.exists() and (c / "skills-orchestrator").exists():
-                skills_source = c
-                break
-
+    skills_source = _resolve_skills_source(custom_skills_source)
     selected_skills = list(CORE_PORTABLE_SKILLS)
     if profile in ("science", "all"):
         selected_skills.extend(SCIENCE_EXTENSION_SKILLS)
 
-    copied_skills: List[str] = []
-    if skills_source and skills_source.exists():
-        copied_skills = copy_skills(skills_source, target_dir, selected_skills)
+    copied_skills = (
+        copy_skills(skills_source, target_dir, selected_skills)
+        if skills_source is not None
+        else []
+    )
 
     # 9. Establish Cross-Agent Junction
     junction_ok = setup_skills_junction(target_dir)
 
     # 10. Deploy Rules Bundle
-    rules_source = None
-    curr = Path(__file__).parent.resolve()
-    candidates_rules = [
-        curr / "rules",
-        templates_dir.parent / "rules",
-        templates_dir / "rules",
-    ]
-    for c in candidates_rules:
-        if c.exists() and c.is_dir():
-            rules_source = c
-            break
+    rules_copied = _deploy_rules(target_dir, templates_dir)
 
-    rules_copied = 0
-    if rules_source and rules_source.exists():
-        dest_rules_dir = target_dir / ".agents" / "rules"
-        dest_rules_dir.mkdir(parents=True, exist_ok=True)
-        for r_file in rules_source.glob("*.md"):
-            shutil.copy2(r_file, dest_rules_dir / r_file.name)
-            rules_copied += 1
+    # 11. Deploy Ops Maintenance & Hygiene Scripts
+    ops_scripts_copied = _deploy_ops_scripts(target_dir, templates_dir)
 
     return {
         "target_dir": str(target_dir),
         "project_name": project_name,
         "skills_copied": len(copied_skills),
         "rules_copied": rules_copied,
+        "ops_scripts_copied": ops_scripts_copied,
         "junction_created": junction_ok,
     }
 
@@ -436,17 +480,20 @@ uvx --from git+https://github.com/your-username/icm-core icm init
     return export_dir
 
 
-def check_doctor(target_dir: Path) -> Dict[str, bool]:
+def check_doctor(target_dir: Path) -> dict[str, bool]:
     """Audits health and integrity of an ICM installation."""
     target_dir = target_dir.resolve()
     results = {
         "agents_map": (target_dir / "AGENTS.md").exists(),
+        "claude_md": (target_dir / "CLAUDE.md").exists(),
         "code_pipeline": (target_dir / "CODE_PIPELINE.md").exists(),
         "src_context": (target_dir / "src" / "CONTEXT.md").exists(),
         "ops_context": (target_dir / "ops" / "CONTEXT.md").exists(),
         "data_context": (target_dir / "data" / "CONTEXT.md").exists(),
         "planning_context": (target_dir / "planning" / "CONTEXT.md").exists(),
         "docs_context": (target_dir / "docs" / "CONTEXT.md").exists(),
+        "sync_tree_script": (target_dir / "ops" / "sync_tree.py").is_file(),
+        "repo_hygiene_script": (target_dir / "ops" / "check_repo_hygiene.py").is_file(),
         "agents_skills_dir": (target_dir / ".agents" / "skills").is_dir(),
         "agents_rules_dir": (target_dir / ".agents" / "rules").is_dir(),
         "claude_skills_link": (target_dir / ".claude" / "skills").exists(),
@@ -540,6 +587,7 @@ def cli():
         print(f"[SUCCESS] Initialized ICM Project '{p_name}' at {res['target_dir']}")
         print(f" - Skills deployed: {res['skills_copied']}")
         print(f" - Rules deployed: {res.get('rules_copied', 0)}")
+        print(f" - Ops scripts deployed: {res.get('ops_scripts_copied', 0)}")
         print(f" - Cross-agent junction created: {res['junction_created']}")
 
     elif args.command == "export":
@@ -556,7 +604,7 @@ def cli():
         total = len(results)
         print(f"ICM Integrity Healthcheck: {passed}/{total} checks passed.")
         for check, ok in results.items():
-            status = "✅ PASS" if ok else "❌ FAIL"
+            status = "[PASS]" if ok else "[FAIL]"
             print(f"  {status} - {check}")
 
 

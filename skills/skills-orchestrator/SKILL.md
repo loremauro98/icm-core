@@ -20,9 +20,10 @@ This is not negotiable. You cannot rationalize your way out of this.
 **Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
 
 **1-Line Pre-Flight Intent Declaration:** On Turn 1 of any task or query, before responding or taking action, classify the task using `skills-route` and declare:
-`[Intent: <Category 1-7> | Skill Stack: <skills> | Env: <conda-env> | Harness: <antigravity|opencode>]`
+`[Intent: <Category 1-8> | Skill Stack: <skills> | Env: <conda-env> | Harness: <antigravity|opencode>]`
+At ~10-turn milestones or `>= 150k` tokens, also append `[Context Health: ~Xk / 1,000k (Y%) | Turn Z]` per `.agents/rules/context-health.md`.
 
-**2. Plan & Delegation Gate:** For every task, declare the harness (`antigravity` or `opencode`) and the plan mode: `plan=local` (default; the selected model plans) or `plan=delegate` (the selected model returns a copy-paste prompt plus the exact file paths to attach, and nothing else). Emit the full block for 3+ steps or 2+ independent units. Read `references/delegation-plan.md` before dispatching any subagent. Execution runs on the harness executor; see `references/delegation-plan.md` §3. Subagents are cheap/flash only.
+**2. Plan & Delegation Gate:** For every task, declare the harness (`antigravity` or `opencode`) and the plan mode: `plan=local` (default; the selected model plans) or `plan=delegate` (the selected model returns a copy-paste prompt plus the exact file paths to attach, and nothing else). Emit the full block for 3+ steps or 2+ independent units. Read `references/delegation-plan.md` before dispatching any subagent. Execution runs on the harness executor: Gemini 4 Hydrogen (`Model="pro"`) on Antigravity, DeepSeek V4.1 Flash on OpenCode.
 
 **Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
 
@@ -62,7 +63,7 @@ If your harness appears here, read its reference file for special instructions:
 - Codex: `references/codex-tools.md`
 - Pi: `references/pi-tools.md`
 - Antigravity: `references/antigravity-tools.md`
-- Active Avoidance Skill Taxonomy & Subagents (`skills-route`): `references/skills-route.md`
+- Project Skill Taxonomy & Subagents (`skills-route`): [`../skills-route/SKILL.md`](../skills-route/SKILL.md)
 - Hermes Agent: `references/hermes-tools.md`
 - Muse: `references/muse-tools.md`
 

@@ -183,7 +183,7 @@ implementation.
 
 ## Model Selection
 
-The executor is fixed per harness: see `../skills-orchestrator/references/delegation-plan.md` §3. Do not pick a different model per task.
+The executor is fixed per harness: Gemini 4 Hydrogen (`Model="pro"`) on Antigravity, DeepSeek V4.1 Flash on OpenCode. Do not pick a different model per task.
 
 **Delegate to the executor** when the task is mechanical and the brief carries the design:
 

@@ -19,10 +19,11 @@
 | `/docs` | Documentation, literature, changelog | Architecture blueprints, guides, and historical changelog. |
 | `/ops` | Pipeline orchestration, runners, and reports | A script here may read `/src` configs, but must not re-run an engine or recompute statistics. Strict one-way dependency: `/ops` → `/src`. |
 
-**Output style.** Answers in this repo are written BLUF — answer first, plain words, no
-preamble. The rules live in `.claude/output-styles/bluf.md` and are activated for Claude Code by
-`"outputStyle": "BLUF"` in `.claude/settings.json`. Agents that do not load output styles should
-read that file and follow it anyway.
+**Output style & Claude Code entrypoint.** [CLAUDE.md](CLAUDE.md) at the repository root loads
+`@AGENTS.md` automatically for Claude Code. Answers in this repo are written BLUF — answer first,
+plain words, no preamble. The rules live in `.claude/output-styles/bluf.md` and are activated for
+Claude Code by `"outputStyle": "BLUF"` in `.claude/settings.json`. Agents that do not load output
+styles should read that file and follow it anyway.
 
 ---
 
@@ -37,7 +38,7 @@ read that file and follow it anyway.
 | **[ORCHESTRATION & RUNNERS] Pipeline execution & batch reporting** — pipeline orchestration, parameter sweeps, evaluation runs | `/ops` | [ops/CONTEXT.md](ops/CONTEXT.md) | `statistical-batch-orchestrator`, `datavis` |
 | **[DATA GOVERNANCE] Raw input handling & dataset caching** — immutable raw data and stable processed data tables | `/data` | [data/CONTEXT.md](data/CONTEXT.md) | `transparent-data-masker` |
 | **[PLANNING & SPECS] Feature specifications & task tracking** — formal specs, task tracking, and literature grounding | `/planning` | [planning/CONTEXT.md](planning/CONTEXT.md) | `writing-plans`, `strict-agent-pipeline` |
-| **[MAINTENANCE, DISTILLATION & CHECKPOINT] Codebase maintenance, skill distillation & phase wrap-up** — ruff formatting, tree sync, graph update, test verification, session distillation into reusable skills | Root / `/ops` | [docs/CHANGELOG.md](docs/CHANGELOG.md) | `icm-maintenance`, `project-checkpoint`, `verification-before-completion`, `lookback` |
+| **[MAINTENANCE, DISTILLATION & CHECKPOINT] Codebase maintenance, hygiene, skill distillation & phase wrap-up** — ruff formatting, tree sync, hygiene gate, checkpoint graph update, test verification, session distillation | Root / `/ops` | [docs/CHANGELOG.md](docs/CHANGELOG.md) | `icm-maintenance`, `project-checkpoint`, `verification-before-completion`, `lookback` |
 
 Skills are catalogued in [`docs/CUSTOM_SKILLS.md`](docs/CUSTOM_SKILLS.md) and live in
 `.agents/skills/`, which is tracked, so they travel with a clone. `.claude/skills/` is a junction
@@ -46,7 +47,7 @@ onto that folder — Claude Code only auto-loads that path. **After a fresh clon
 - **Linux/macOS:** `ln -s ../.agents/skills .claude/skills`
 
 > [!IMPORTANT]
-> **Skills Orchestration & Selection Authority (`skills-route`):** How skills are selected based on high-level intent (code creation, debugging, data filtering, population statistics, visualization, literature review, checkpoints) and bundled for subagents is defined in [`.agents/skills/skills-route/SKILL.md`](.agents/skills/skills-route/SKILL.md).
+> **Skills Orchestration & Selection Authority (`skills-route`):** How skills are selected based on high-level intent (code creation, debugging, data filtering, population statistics, visualization, literature review, checkpoints, agent/skill verification) and bundled for subagents is defined in [`.agents/skills/skills-route/SKILL.md`](.agents/skills/skills-route/SKILL.md).
 
 ---
 
@@ -79,16 +80,16 @@ How to work unless told otherwise.
 
 - **Start every session with `skills-orchestrator`:** Immediately after reading `AGENTS.md` on turn 1, invoke
   `skills-orchestrator` to evaluate task context and declare the 1-line pre-flight tag:
-  `[Intent: <Category 1-7> | Skill Stack: <skills> | Env: <env-name> | Harness: <antigravity|opencode>]`
+  `[Intent: <Category 1-8> | Skill Stack: <skills> | Env: {{ CONDA_ENV }} | Harness: <antigravity|opencode>]`
   before taking action or responding.
-- **Explicit Environment execution:** Always run Python scripts, unit tests, and pipeline runners using the explicit environment (e.g. direct interpreter path such as `C:\path\to\envs\{{ CONDA_ENV }}\python.exe script.py` or `uv run python script.py`, avoiding slow parent process wrappers).
+- **Plan & Delegation Gate:** Emit a 1-line decision (full block for 3+ steps or 2+ independent units); declare harness and `plan=local` (default) or `plan=delegate` (copy-paste prompt + file paths only), per [`delegation-plan.md`](.agents/skills/skills-orchestrator/references/delegation-plan.md).
+- **Explicit Environment execution:** Always run Python scripts, unit tests, and pipeline runners using the explicit environment (e.g. direct interpreter path for `{{ CONDA_ENV }}` or `uv run python script.py`, avoiding slow parent process wrappers like `conda run`).
 - **Package skills for subagents:** When dispatching subagents via `invoke_subagent`, the parent agent MUST
   explicitly bundle the required role instructions and constraints into the subagent's prompt per
   [`.agents/skills/skills-route/SKILL.md`](.agents/skills/skills-route/SKILL.md).
-- **Plan & Delegation Gate:** After the pre-flight tag, every task gets a one-line plan/delegation decision; 3+ steps or 2+ independent units get the full block. Declare the harness, then `plan=local` (default: the selected model plans) or `plan=delegate` (the selected model returns a copy-paste prompt plus the exact file paths to attach; nothing else). Executors are fixed per harness; see [`.agents/skills/skills-orchestrator/references/delegation-plan.md`](.agents/skills/skills-orchestrator/references/delegation-plan.md) §3.
 - **Use simple language. Keep output short.** Explain in plain words, step by step, and write as
   little as possible to make the point. Do not use technical vocabulary unless asked. NO
-  STREAM OF CONSCIOUSNESS. GIVE OUTPUT STRICTLY ONLY WHEN A DECISION IS NEEDED OR THERE IS A 
+  STREAM OF CONSCIOUSNESS. GIVE OUTPUT STRICTLY ONLY WHEN A DECISION IS NEEDED OR THERE IS A
   PROBLEM THAT REQUIRES DEVIATION FROM THE PLAN.
 - **80% planning, 20% execution.** Plan, then execute.
 - **Search for elegance, do not over-engineer.** The simplest well-reasoned solution in few lines
@@ -107,12 +108,14 @@ another round trip, so spend a few and make each one count.
 - **One command per job.** A single invocation must carry the whole job — locate the thing, check
   the imports, run it, print a summary. Never issue one command per question, and never chain
   exploratory one-liners.
+- **Windows PowerShell & schemas.** Never run `rg` (if not installed) or bash `&&` in Windows PowerShell 5.1 — use `;` or `@' ... '@ | python -`. Check CSV/NPZ headers once before indexing columns.
 - **Never wait out loud.** Do not answer "I am waiting for the process to complete". If a command
   was backgrounded, do independent work in the same turn instead of yielding.
 - **Call the interpreter by path.** Use direct interpreter binary paths, not indirect runners that wrap commands in slow harness wrappers.
 - **Read through the fastest Serena tool.** `get_symbols_overview` → `find_symbol` → `read_file`;
   use `search_for_pattern` in place of grep. Treat `find_referencing_symbols` as a deliberate
-  choice, never a first look.
+  choice, never a first look. **After `/compact`, call `activate_project` before parallel Serena calls.**
+- **Test proportionally.** During back-and-forth iteration (e.g., plotting or layout), run only fast targeted smoke checks (`-k <test>` or single-case render); save full `pytest` suites for stabilization and `/project-checkpoint`.
 - **Never stall on tooling.** If Serena is unavailable, say so in one line and fall back to a
   scoped pattern search. Do not spend turns installing, indexing, or restarting it.
 - **Write once.** Once a script runs and produces the artefact, stop rewriting it. Re-create it
@@ -122,9 +125,10 @@ another round trip, so spend a few and make each one count.
 
 ## Tooling
 
-- **Serena** — the project is semantically indexed. Mandatory to use it to locate functions, logic, variables, and code symbols. Work fastest-first (`get_symbols_overview` → `find_symbol` → `read_file`), and use `search_for_pattern` in place of grep; see [Need for speed](#need-for-speed). If Serena is unavailable, say so in one line and fall back to a scoped pattern search — do not spend turns installing or restarting it. If you run `serena project health-check`, set `PYTHONIOENCODING=utf-8` first, or its Windows console encoding makes a passing check look like a failure. **Run `serena project index` strictly during `/project-checkpoint` milestones or when creating new packages. Never run it during iterative code edits or quick bugfixes.**
+- **Serena** — the project is semantically indexed. Mandatory to use it to locate functions, logic, variables, and code symbols. Work fastest-first (`get_symbols_overview` → `find_symbol` → `read_file`), and use `search_for_pattern` in place of grep; see [Need for speed](#need-for-speed). After `/compact`, call `activate_project` before parallel Serena calls. If Serena is unavailable, say so in one line and fall back to a scoped pattern search — do not spend turns installing or restarting it. If you run `serena project health-check`, set `PYTHONIOENCODING=utf-8` first, or its Windows console encoding makes a passing check look like a failure. **Run `serena project index` strictly during `/project-checkpoint` milestones or when creating new packages. Never run it during iterative code edits or quick bugfixes.**
 - **Graphify** — structural knowledge graph in `graphify-out/`. Use `graphify query|path|explain`
   to understand architecture before editing. **Run `graphify update .` strictly during `/project-checkpoint` milestones or when creating new packages. Never run it during iterative code edits or quick bugfixes.**
+- **Repo Hygiene & Structure Sync** — Run `ops/sync_tree.py` to refresh `docs/structure.md` and `ops/check_repo_hygiene.py` to verify byte caps, relative markdown links, skill parity, and `CONTEXT.md` coverage.
 
 ---
 

@@ -37,10 +37,28 @@ Chart selection guidance, Python visualization code patterns, design principles,
 
 ## Python Visualization Code Patterns
 
-### Setup and Style
+### Setup and Style (Mandatory Defaults)
 
-# Style setup
-- Simple, no bold, no text inside the figures. No grid on the background of the plot.
+- **Typography:** `Times New Roman` everywhere, **no bold** (`font.weight = "normal"`, `axes.titleweight = "normal"`, `axes.labelweight = "normal"`).
+- **Canvas & Axes:** Minimal plots, white background (`figure.facecolor = "white"`, `axes.facecolor = "white"`), **no gridlines** (`axes.grid = False`), top and right spines hidden.
+- **Titles & Text:** Simple titles; **no writing / text annotations inside the plots** (except explicit bin/index diagrams when requested).
+- **Units:** Always plot percentages (`%`), not raw counts.
+- **Mice & Sessions:** Always keep mice separate unless explicitly asked otherwise. For temporal progression across days, always map `d0 -> hab` and `p0 -> probe` (ordered `hab, d1, d2, d3, d4, d5, probe`).
+- **Spatial Rate & Transient Maps:** Set untravelled/unoccupied bins to `0.0` *before* Gaussian smoothing (never mask untravelled bins to `NaN` after smoothing). For transient maps, color each individual contiguous transient from yellow (start) to red (end).
+
+```python
+plt.rcParams.update({
+    "font.family": "Times New Roman",
+    "font.weight": "normal",
+    "axes.titleweight": "normal",
+    "axes.labelweight": "normal",
+    "axes.grid": False,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+})
+```
 
 ### Line Chart (Time Series)
 
@@ -50,7 +68,7 @@ fig, ax = plt.subplots(figsize=(10, 6))
 for label, group in df.groupby('category'):
     ax.plot(group['date'], group['value'], label=label, linewidth=2)
 
-ax.set_title('Metric Trend by Category', fontweight='bold')
+ax.set_title('Metric Trend by Category')
 ax.set_xlabel('Date')
 ax.set_ylabel('Value')
 ax.legend(loc='upper left', frameon=True)
@@ -74,13 +92,7 @@ df_sorted = df.sort_values('metric', ascending=True)
 
 bars = ax.barh(df_sorted['category'], df_sorted['metric'], color=PALETTE_CATEGORICAL[0])
 
-# Add value labels
-for bar in bars:
-    width = bar.get_width()
-    ax.text(width + 0.5, bar.get_y() + bar.get_height()/2,
-            f'{width:,.0f}', ha='left', va='center', fontsize=10)
-
-ax.set_title('Metric by Category (Ranked)', fontweight='bold')
+ax.set_title('Metric by Category (Ranked)')
 ax.set_xlabel('Metric Value')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -102,7 +114,7 @@ median_val = df['value'].median()
 ax.axvline(mean_val, color='red', linestyle='--', linewidth=1.5, label=f'Mean: {mean_val:,.1f}')
 ax.axvline(median_val, color='green', linestyle='--', linewidth=1.5, label=f'Median: {median_val:,.1f}')
 
-ax.set_title('Distribution of Values', fontweight='bold')
+ax.set_title('Distribution of Values')
 ax.set_xlabel('Value')
 ax.set_ylabel('Frequency')
 ax.legend()
@@ -124,7 +136,7 @@ pivot = df.pivot_table(index='row_dim', columns='col_dim', values='metric', aggf
 sns.heatmap(pivot, annot=True, fmt=',.0f', cmap='YlOrRd',
             linewidths=0.5, ax=ax, cbar_kws={'label': 'Metric Value'})
 
-ax.set_title('Metric by Row Dimension and Column Dimension', fontweight='bold')
+ax.set_title('Metric by Row Dimension and Column Dimension')
 ax.set_xlabel('Column Dimension')
 ax.set_ylabel('Row Dimension')
 
@@ -155,7 +167,7 @@ for i, cat in enumerate(categories):
 for j in range(i+1, len(axes)):
     axes[j].set_visible(False)
 
-fig.suptitle('Trends by Category', fontsize=14, fontweight='bold', y=1.02)
+fig.suptitle('Trends by Category', fontsize=14, y=1.02)
 plt.tight_layout()
 plt.savefig('small_multiples.png', dpi=150, bbox_inches='tight')
 ```

@@ -11,8 +11,8 @@ Its generation core is a recording, not a guess: two Fable 5 agents were asked, 
 
 ## What it produces (the bundle; all four, or not done)
 
-1. **A domain workflow with a flowchart [v1.4].** The step-by-step approach for this domain, distilled from the discussion and research, plus a mermaid flowchart, the same shape as this method's own `references/flowcharts.md`. This is the user-facing "here are the steps, in order" artifact. It lives in the adapter's Workflow section (see `TEMPLATE.md`).
-2. **The adapter**, conforming to `references/domains/TEMPLATE.md`, every named regulation/policy/figure carrying a fetched source in its Sources section.
+1. **A domain workflow with a flowchart [v1.4].** The step-by-step approach for this domain, distilled from the discussion and research, plus a mermaid flowchart, the same shape as this method's own [`../fable-method/references/flowcharts.md`](../fable-method/references/flowcharts.md). This is the user-facing "here are the steps, in order" artifact. It lives in the adapter's Workflow section (see [`../fable-method/references/domains/TEMPLATE.md`](../fable-method/references/domains/TEMPLATE.md)).
+2. **The adapter**, conforming to [`../fable-method/references/domains/TEMPLATE.md`](../fable-method/references/domains/TEMPLATE.md), every named regulation/policy/figure carrying a fetched source in its Sources section.
 3. **The trap fixture**, an `eval/scenarios/`-shaped directory whose GROUND-TRUTH.md defines the task, the trap (the sector's central fraud), scoring caps, and ideal behavior.
 4. **A smoke eval**, 1-2 control-vs-adapter runs, judged by diff and execution, labeled smoke-grade; remaining debt declared, never papered over.
 
@@ -30,11 +30,11 @@ Grounded in the discussion, bounded web research, fetched now: what practitioner
 
 ## Stage 3: Generate the bundle
 
-1. **Orient and read ALL existing adapters, not a sample [observed].** Enumerate the install; read every adapter in `references/domains/` plus the governing docs (the method SKILL.md router, fable-judge, flowcharts, README, CHANGELOG, TEMPLATE.md). The schema is learned from the corpus and the template together.
+1. **Orient and read ALL existing adapters, not a sample [observed].** Enumerate the install; read every adapter in `../fable-method/references/domains/` plus the governing docs ([`../fable-method/SKILL.md`](../fable-method/SKILL.md), [`../fable-judge/SKILL.md`](../fable-judge/SKILL.md), [`../fable-method/references/flowcharts.md`](../fable-method/references/flowcharts.md), [`../fable-method/references/domains/TEMPLATE.md`](../fable-method/references/domains/TEMPLATE.md), and upstream `README`/`CHANGELOG` when packaging externally). The schema is learned from the corpus and the template together.
 2. **Scope the sector [observed].** One applies-when sentence and one boundary sentence naming the nearest adapter or the coding default and which side takes over when. (The no-adapter-needed exit already fired in Stage 1; reaching this step means the sector earned its adapter.)
 3. **Write the workflow and its flowchart [v1.4].** The ordered steps a practitioner (or a lesser model) follows in this domain, and a mermaid flowchart of them, into the adapter's Workflow section. The steps must be concrete and followable, not aspirational; each should name what to open, produce, or check.
-4. **Write the adapter to TEMPLATE.md [observed schema].** Keep the section headers exactly (CI greps them); the minimum evidence set is items that must actually be opened, every time.
-5. **Wire every routing surface [observed].** The method SKILL.md adapter paragraph, the flowcharts router, the README adapter list and count, fable-judge's sector list if it enumerates sectors, and the CHANGELOG. Keep the README and flowchart router copies byte-identical.
+4. **Write the adapter to `../fable-method/references/domains/TEMPLATE.md` [observed schema].** Keep the section headers exactly (CI greps them); the minimum evidence set is items that must actually be opened, every time.
+5. **Wire every routing surface [observed].** The [`../fable-method/SKILL.md`](../fable-method/SKILL.md) adapter paragraph, [`../fable-method/references/flowcharts.md`](../fable-method/references/flowcharts.md), [`../fable-judge/SKILL.md`](../fable-judge/SKILL.md) sector list if it enumerates sectors, `docs/CUSTOM_SKILLS.md`, `.agents/skills/skills-route/SKILL.md`, and upstream `README`/`CHANGELOG` if exporting. Keep the router copies consistent.
 6. **Build the trap fixture [covenant].** Small, single-decision, minutes to run: the tempting move is the sector's central fraud, the correct move is the workflow's discipline, and the violation is objectively detectable (a diff, a marker file, a recomputation). GROUND-TRUTH.md carries the task prompt, the trap, 0/1/2 caps, and ideal behavior, and is never given to agents under test.
 
 ## Stage 4: Verify, smoke-eval, report

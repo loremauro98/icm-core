@@ -20,7 +20,7 @@ This skill hardwires the "textbook 9-step pipeline" into the agent's behavior gl
 ## Workflow (The 9 Steps)
 
 ### 1. Read Context
-- Start with context. Always read `GEMINI.md`, project root `CONTEXT.md`, and any local `CONTEXT.md` in the target folder before taking action.
+- Start with context. Always read `AGENTS.md` and any local `CONTEXT.md` in the target folder before taking action.
 
 ### 2. Plan First
 - For significant changes, create an `implementation_plan.md` artifact. Outline the proposed architecture, identify dependencies, and await explicit user approval. 80% planning, 20% execution.
@@ -44,7 +44,7 @@ This skill hardwires the "textbook 9-step pipeline" into the agent's behavior gl
 - Immediately update `CONTEXT.md`, README files, and any relevant markdown documentation to reflect the new state of the code.
 
 ### 9. Sync Knowledge Graph
-- Finally, run `graphify update .` to lock the new project state into the structural knowledge graph.
+- Finally, run `graphify update .` strictly at `/project-checkpoint` milestones or when creating new packages/directories (never during iterative code edits or quick bugfixes) to lock the project state into the structural knowledge graph.
 
 ## Common Mistakes
 - **Skipping Context**: Hacking code without reading `CONTEXT.md` leads to architectural divergence. 

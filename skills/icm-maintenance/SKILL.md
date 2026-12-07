@@ -11,20 +11,25 @@ This skill orchestrates the routine maintenance steps required to keep the proje
 
 ## Dependencies
 - **ruff**: Required for code formatting and linting.
-- **Python 3.x**: Required to run the tree sync script.
+- **Python 3.x**: Required to run the tree sync and repo hygiene scripts.
 
 ## Workflow
 
 ### Phase A: Code Formatting
-1. Run `ruff format .` from the root directory to automatically format all Python code according to the global `pyproject.toml`.
+1. Run `ruff format .` from the root directory to automatically format all Python code according to `pyproject.toml`.
 2. Run `ruff check . --fix` to auto-fix any linting or import issues.
 
 ### Phase B: Architecture Synchronization
-1. Execute the `python ops/sync_tree.py` script.
-2. This script will automatically traverse the project hierarchy and inject a freshly mapped directory tree directly into `docs/structure.md`.
+1. Execute `python ops/sync_tree.py` (using the project's configured Python interpreter).
+2. This script traverses the project hierarchy and injects a freshly mapped directory tree directly into `docs/structure.md`.
 
-### Phase C: Review & Report
-1. Summarize any modified files (e.g., if `ruff` changed formatting or if `structure.md` was updated).
+### Phase C: Repo Hygiene Verification
+1. Run `python ops/check_repo_hygiene.py` from the repository root (using the project's configured Python interpreter).
+2. Confirm exit code `0` (verifies `AGENTS.md` and `docs/structure.md` byte caps, relative markdown links, no hardcoded repo `file:///` links in `CONTEXT.md`, skill parity, and top-level `src/`/`ops/` `CONTEXT.md` coverage). Pass `--strict` when enforcing soft `CONTEXT.md` byte warnings.
+3. Fix any reported errors before completing maintenance.
+
+### Phase D: Review & Report
+1. Summarize any modified files (e.g., if `ruff` changed formatting or if `structure.md` was updated) and report the `ops/check_repo_hygiene.py` summary.
 2. Ensure you have not introduced syntax errors.
 3. If new libraries or significant logic changes were made during your work, gently remind the user to trigger `/project-checkpoint` to run `graphify update .`.
 

@@ -11,7 +11,7 @@ flowchart TD
     S4 --> S5["5. Refactor & De-duplicate\n(Single-authority declarations)"]
     S5 --> S6["6. Consolidate & Audit\n(Check NEVER rules & hardcoded cutoffs)"]
     S6 --> S7["7. Integration & Smoke\n(Verify end-to-end runners)"]
-    S8 --> S9["9. Documentation & Sync\n(Sync CONTEXT.md recursively & graph)"]
+    S8 --> S9["9. Documentation & Sync\n(Sync CONTEXT.md, hygiene & checkpoint graph)"]
     S7 --> S8["8. Clean Workspace\n(Remove caches, check git status)"]
 ```
 
@@ -71,4 +71,5 @@ flowchart TD
 - **Point at the authority; never restate it:** When documenting a quantity, threshold, geometry, or rule, name the defining symbol/file instead of copying numbers.
 - **Document configurable choices as a switch, not a fact:** Name the constant and its current default, rather than declaring one of its values as the immutable method.
 - **Numbers quoted must cite provenance:** Any number in documentation must name the run and rule that produced it.
-- **Maintenance & Indexing:** Run `icm-maintenance` to check formatting and sync `docs/structure.md`. Re-index structural and semantic graphs (`graphify update .`, `serena project index`) when concluding milestone checkpoints.
+- **Maintenance & Hygiene:** Run `icm-maintenance` to check formatting, sync `docs/structure.md` (`ops/sync_tree.py`), and pass `ops/check_repo_hygiene.py`.
+- **Sync Graphify & Serena:** Run `graphify update .` and `serena project index` strictly during `/project-checkpoint` milestones or when creating new packages/directories (never during iterative code edits or quick bugfixes; see `.agents/rules/graphify.md`).
